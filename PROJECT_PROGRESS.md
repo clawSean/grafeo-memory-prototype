@@ -65,16 +65,15 @@
 
 ## Next steps
 
-1. Run `python3 scripts/smoke_grafeo.py` from this directory.
-2. Add a file-backed smoke test under `data/grafeo-memory.grafeo`.
-3. Build a tiny seed graph from current memory/project facts.
-4. Write 5 useful graph queries:
-   - What projects are active?
-   - What reminders are tied to a project?
-   - What people/groups are connected to a project?
-   - What is blocked and by whom/what?
-   - What was last touched recently?
-5. Compare graph query output against current flat Markdown memory lookup.
+See `IMPLEMENTATION_PLAN.md` for the phased plan.
+
+Immediate next phase:
+
+1. Add a file-backed smoke test under `data/grafeo-memory.grafeo`.
+2. Research actual Python binding support for persistence, upserts, uniqueness, and query language maturity.
+3. Draft `schema/v0.md` for the smallest useful project/reminder/person graph.
+4. Build deterministic ingestion from `PROJECT_PROGRESS.md` and `memory/reminders/reminders.md` only.
+5. Write the first useful query: active projects + related reminders + requester + source file.
 
 ## Useful links
 
