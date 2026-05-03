@@ -8,6 +8,8 @@
   - inserted `(:Person {name: 'Alice', age: 30})`
   - queried `MATCH (p:Person) RETURN p.name, p.age`
 - No persistent Grafeo database has been committed/created yet.
+- Tooling research completed: see `TOOLING_RESEARCH.md`.
+- Recommendation changed: do **not** build deterministic ingestion first; run a tool-first extraction/query trial with LlamaIndex PropertyGraphIndex before investing in Grafeo-specific plumbing.
 
 ## Environment notes
 
@@ -22,6 +24,8 @@
 
 ## Open decisions
 
+0. **Build vs adopt:** custom Grafeo ingestion/query plumbing vs existing graph-RAG/memory frameworks.
+   - Recommendation: evaluate LlamaIndex PropertyGraphIndex first; Graphiti second for temporal agent memory; GraphRAG/LightRAG for book/research corpora. Keep Grafeo as optional storage engine, not assumed center.
 1. **Embedding language:** Python first vs Node first.
    - Recommendation: Python first because smoke test already works and is fastest to explore.
 2. **Persistence:** in-memory only vs file-backed `.grafeo` database.
@@ -69,11 +73,11 @@ See `IMPLEMENTATION_PLAN.md` for the phased plan.
 
 Immediate next phase:
 
-1. Add a file-backed smoke test under `data/grafeo-memory.grafeo`.
-2. Research actual Python binding support for persistence, upserts, uniqueness, and query language maturity.
-3. Draft `schema/v0.md` for the smallest useful project/reminder/person graph.
-4. Build deterministic ingestion from `PROJECT_PROGRESS.md` and `memory/reminders/reminders.md` only.
-5. Write the first useful query: active projects + related reminders + requester + source file.
+1. Run a tiny LlamaIndex PropertyGraphIndex trial over a few Markdown files.
+2. Compare `SimpleLLMPathExtractor`, `DynamicLLMPathExtractor`, and `SchemaLLMPathExtractor` for project/reminder/person facts.
+3. Inspect provenance/source text quality and query usefulness.
+4. Only then decide whether to export/adapt the graph into Grafeo.
+5. Separately evaluate Graphiti for temporal agent-memory fit, and GraphRAG/LightRAG for book/research Markdown.
 
 ## Useful links
 

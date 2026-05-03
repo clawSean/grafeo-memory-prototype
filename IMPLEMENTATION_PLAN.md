@@ -2,9 +2,41 @@
 
 ## Goal
 
-Evaluate and prototype Grafeo as a relationship graph layer over OpenClaw's existing Markdown-first memory/project system.
+Evaluate whether OpenClaw should use an existing graph-ingestion / graph-RAG framework, Grafeo, or both as a relationship layer over the existing Markdown-first memory/project system.
 
-Core principle: **Markdown remains source of truth; Grafeo is a derived graph index/cache for relationship-aware context assembly.**
+Core principle: **Markdown remains source of truth; any graph is a derived index/cache for relationship-aware context assembly.**
+
+Update after tooling research: **do not build custom Grafeo ingestion first.** Evaluate existing extraction/query frameworks first, especially LlamaIndex PropertyGraphIndex, Graphiti, Microsoft GraphRAG, and LightRAG. See `TOOLING_RESEARCH.md`.
+
+---
+
+## Phase -1 — Tooling Fit Check: Avoid Rebuilding the Wheel
+
+### Objective
+
+Evaluate existing graph ingestion / graph-RAG / agent-memory frameworks before writing custom Grafeo ingestion or query plumbing.
+
+### Implementation work
+
+- Create `TOOLING_RESEARCH.md` with candidates and recommendation.
+- Run a tiny LlamaIndex PropertyGraphIndex trial over selected Markdown files.
+- Compare free-form vs schema-guided KG extraction.
+- Inspect source provenance and query outputs.
+- Decide whether Grafeo is needed as storage after extraction/query quality is proven.
+
+### Research questions
+
+1. Can LlamaIndex PropertyGraphIndex replace our planned ingestion/query CLI?
+2. Does Graphiti already solve temporal agent memory better than a custom Grafeo layer?
+3. Should book/research Markdown use Microsoft GraphRAG or LightRAG instead of Grafeo?
+4. Which tools are Neo4j-only versus portable or exportable?
+5. Can any candidate preserve source spans/provenance well enough for OpenClaw memory?
+
+### Success criteria
+
+- We have a shortlist with concrete tradeoffs.
+- We avoid writing custom ingestion until an existing tool has failed a small practical trial.
+- Grafeo is treated as optional storage, not an assumed center.
 
 ---
 

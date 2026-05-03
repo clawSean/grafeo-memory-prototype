@@ -31,12 +31,15 @@ Model OpenClaw memory as a graph:
 
 ## Recommended approach
 
-Start embedded, not as a server:
+Start tool-first, not Grafeo-first:
 
-1. Use Python package (`grafeo`) or Node package (`@grafeo-db/js`).
-2. Prototype local graph schema and queries.
-3. Evaluate whether graph memory improves retrieval / context assembly.
-4. Only install Docker or Rust/Cargo if we decide standalone server mode is worth it.
+1. Use existing graph ingestion/query frameworks to avoid custom plumbing.
+2. Evaluate LlamaIndex PropertyGraphIndex first on a tiny Markdown set.
+3. Treat Grafeo as an optional storage engine/cache after extraction quality is proven.
+4. Evaluate Graphiti for temporal agent memory, and GraphRAG/LightRAG for book/research Markdown.
+5. Only install Docker or Rust/Cargo if we decide standalone server mode is worth it.
+
+See [`TOOLING_RESEARCH.md`](TOOLING_RESEARCH.md) for the shortlist and recommendation.
 
 ## Quick smoke test
 
