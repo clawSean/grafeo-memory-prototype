@@ -326,16 +326,100 @@ Not a complete system — a collection of building blocks within the LangChain e
 
 ---
 
+## Cost Model — Make This Obvious
+
+There are four different cost buckets. Most confusion comes from mixing them together.
+
+### 1. Software license cost
+
+All six candidates are open-source at the library/app level:
+
+| Tool | OSS? | License / note |
+|---|---:|---|
+| LlamaIndex PropertyGraphIndex | ✅ | MIT-style LlamaIndex packages |
+| Graphiti core | ✅ | Apache 2.0 |
+| Microsoft GraphRAG | ✅ | MIT |
+| LightRAG | ✅ | MIT |
+| Neo4j LLM Graph Builder | ✅ | Apache 2.0 |
+| LangChain graph extraction | ✅ | MIT |
+
+### 2. LLM / model cost
+
+This is the real variable cost.
+
+| Tool | Can avoid proprietary/API models? | Practical model cost note |
+|---|---:|---|
+| LlamaIndex PGI | ✅ Partly | `ImplicitPathExtractor` is zero-LLM. LLM extractors can use OpenAI/Anthropic/Venice/Ollama. Cheap if indexing only changed files. |
+| Graphiti | ⚠️ Mostly no | Designed around LLM extraction per episode. Can use OpenAI, Anthropic, Gemini, Groq, Ollama, etc., but quality depends on model. API costs can grow with continuous ingestion. |
+| GraphRAG | ⚠️ Technically yes, practically expensive | Heavy batch indexing: entity extraction + relationship extraction + claims + community summaries. Works best with strong proprietary/cloud models. Use sparingly. |
+| LightRAG | ⚠️ Technically yes, quality-sensitive | Docs recommend 32B+ model and 32K-64K context for indexing. Local small models likely degrade extraction. API/Venice/NVIDIA recommended for quality. |
+| Neo4j LLM Graph Builder | ⚠️ Provider-dependent | Supports many providers including OpenAI, Gemini, Anthropic, Groq, Bedrock, Ollama, Deepseek. Cost is per extraction pass. |
+| LangChain graph | ⚠️ Provider-dependent | Pure extraction glue. Costs exactly whatever LLM you plug into `LLMGraphTransformer`. |
+
+### 3. Database / infrastructure cost
+
+| Tool | Free embedded/no-server path? | Paid/hosted path |
+|---|---:|---|
+| LlamaIndex PGI | ✅ `SimplePropertyGraphStore` persists to disk | Optional Neo4j/Nebula/TiDB/FalkorDB servers |
+| Graphiti | ✅ if Kuzu backend works | Neo4j/FalkorDB server; Zep hosted starts around $125/mo after free tier |
+| GraphRAG | ✅ parquet files on disk | Optional Azure/Search/blob integrations; not needed for local trial |
+| LightRAG | ✅ file/JSON mode | Optional PostgreSQL/MongoDB/Neo4j/OpenSearch servers |
+| Neo4j LLM Graph Builder | ❌ | Requires Neo4j 5.23+ with APOC; AuraDB/Neo4j Desktop possible |
+| LangChain graph | ❌ by itself | Needs whichever graph DB/vector DB you choose, unless exporting to custom storage like Grafeo |
+
+### 4. Hardware cost
+
+- **Our VPS (2 vCPU / 8GB RAM):** Good for LlamaIndex PGI, LightRAG file mode, small GraphRAG jobs. Weak for Neo4j/FalkorDB servers or local 32B models.
+- **M3 MacBook Air:** Better for local experiments because of fast Apple Silicon and local desktop tooling, but RAM matters.
+- **Local LLMs:** 7B/8B models are realistic on 16GB; 14B maybe; 32B is uncomfortable unless 24GB+ and patient. For quality graph extraction, API/Venice/NVIDIA is still preferable.
+
+---
+
+## M3 MacBook Air Suitability
+
+An M3 MacBook Air is a better fit than the VPS for local graph-memory experiments, especially when using API/remote LLMs. The CPU/GPU/Neural Engine are not the main bottleneck; RAM and model size are.
+
+### By RAM tier
+
+| MacBook Air RAM | Good choices | Avoid / caution |
+|---|---|---|
+| 8GB | LlamaIndex PGI, small LightRAG file-mode tests with API LLMs, tiny GraphRAG corpora | Avoid Neo4j-heavy stacks and local extraction models beyond small 7B-ish runs |
+| 16GB | LlamaIndex PGI, Graphiti+Kuzu, LightRAG file mode, local embeddings, small local 7B/8B models | 32B local extraction still not fun; GraphRAG large corpora can be slow |
+| 24GB | Best Air tier for this work: local embeddings/reranking, Graphiti+Kuzu, LightRAG file mode, moderate GraphRAG jobs | Still prefer API/Venice/NVIDIA for high-quality 32B+ extraction passes |
+
+### Candidate-by-candidate on M3 Air
+
+| Tool | M3 Air fit | Why |
+|---|---|---|
+| LlamaIndex PGI | ✅✅ Best | No server needed. Disk-backed property graph. API LLMs keep local load low. Great for OpenClaw Markdown memory. |
+| Graphiti + Kuzu | ✅ Strong if Kuzu works | Embedded temporal graph, no Neo4j server. Much more realistic on Mac than VPS. |
+| LightRAG | ✅/⚠️ Good for libraries | File-backed mode is fine. Local indexing quality wants strong 32B-ish models, so use API/Venice/NVIDIA unless on 24GB and patient. |
+| GraphRAG | ⚠️ Okay for batches | Mac can handle small/medium batch jobs better than VPS, but indexing remains LLM-expensive. |
+| Neo4j LLM Graph Builder | ⚠️ Feasible but overkill | Docker/Neo4j Desktop are easier on Mac, but the stack is heavy unless we specifically want visualization/UI. |
+| LangChain graph | ⚠️ Fine as glue | Runs anywhere, but needs custom storage/pipeline work. |
+
+### M3 Air recommendation
+
+If running OpenClaw locally on an M3 Air:
+
+1. **Start with LlamaIndex PropertyGraphIndex.** Lowest operational cost, best fit, no server.
+2. **Try Graphiti+Kuzu** if we specifically want temporal memory / fact history.
+3. **Use LightRAG** for `knowledge/library/`, book Markdown, PDFs, and research corpora.
+4. **Use GraphRAG** only for one-off deep corpus analysis.
+5. **Avoid Neo4j LLM Graph Builder** unless the explicit goal is graph visualization/UI.
+
+---
+
 ## Summary Table
 
-| Tool | OpenClaw Fit | Gap It Fills | Overlaps With | Server Required | LLM Required | License | Est. Cost |
-|---|---|---|---|---|---|---|---|
-| **LlamaIndex PGI** | ✅ High | Relationship queries over Markdown files | Partially ChromaDB (adds graph traversal on top) | ❌ None (embedded) | For LLM extractors only | MIT | LLM API for indexing only |
-| **Graphiti** | ⚠️ Conditional | Temporal fact tracking, agent episodic memory | Partially 4C pipeline, ChromaDB | Kuzu (embedded) or Neo4j/FalkorDB | ✅ Yes (OpenAI/Anthropic/Ollama) | Apache 2.0 | LLM API costs; Zep hosted $125/mo optional |
-| **GraphRAG** | 🔴 Low (active), ✅ Static corpora | Holistic queries over large static doc sets | ChromaDB (different query depth) | ❌ None (parquet files) | ✅ Yes (expensive) | MIT | High LLM indexing cost |
-| **LightRAG** | ⚠️ Moderate | Book/library knowledge graph RAG | ChromaDB (better for doc libraries) | ❌ None (file mode) | ✅ Yes (needs 32B+ for quality) | MIT | Strong LLM for extraction |
-| **Neo4j LLM Graph Builder** | 🔴 Low | Reference design only | N/A | ✅ Neo4j 5.23+ required | ✅ Yes | Apache 2.0 | Free + LLM |
-| **LangChain graph** | ⚠️ Low standalone | Extraction glue layer | LlamaIndex extractors | Depends on storage | ✅ Yes | MIT | LLM API only |
+| Tool | OpenClaw Fit | Supplemental vs Overlapping | Server Required | Proprietary Model Required? | OSS? | Cost Shape |
+|---|---|---|---|---|---|---|
+| **LlamaIndex PGI** | ✅ High | Supplemental to ChromaDB: adds graph traversal over Markdown | ❌ None in embedded mode | ❌ No; can be zero-LLM for implicit paths or use any provider | ✅ MIT-style | Lowest: software free; optional LLM indexing cost only |
+| **Graphiti** | ⚠️ Conditional | Supplemental for temporal memory, but overlaps 4C extraction scope | Kuzu embedded or Neo4j/FalkorDB | ❌ No, but strong LLM extraction needed | ✅ Apache 2.0 | Medium/high if continuously ingesting; Zep hosted $125/mo optional |
+| **GraphRAG** | 🔴 Low active / ✅ static corpora | Overlaps semantic search but better for holistic corpus questions | ❌ None locally; parquet output | ❌ No, but practically wants strong cloud models | ✅ MIT | Highest indexing cost; run sparingly |
+| **LightRAG** | ⚠️ Moderate | Overlaps ChromaDB for docs, supplements with graph/global retrieval | ❌ None in file mode | ❌ No, but docs recommend 32B+ for extraction quality | ✅ MIT | Medium/high indexing cost; good for library batches |
+| **Neo4j LLM Graph Builder** | 🔴 Low | Mostly reference design; overlaps too much infra-wise | ✅ Neo4j 5.23+ with APOC | ❌ No, supports many providers | ✅ Apache 2.0 | Infra-heavy: Neo4j + LLM extraction |
+| **LangChain graph** | ⚠️ Low standalone | Supplemental glue if building custom Grafeo pipeline | Depends on chosen storage | ❌ No, provider-agnostic | ✅ MIT | Low software cost; custom engineering + LLM calls |
 
 ---
 
