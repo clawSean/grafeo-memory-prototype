@@ -10,6 +10,7 @@
 - No persistent Grafeo database has been committed/created yet.
 - Tooling research completed: see `TOOLING_RESEARCH.md`.
 - Recommendation changed: do **not** build deterministic ingestion first; run a tool-first extraction/query trial with LlamaIndex PropertyGraphIndex before investing in Grafeo-specific plumbing.
+- Scope deliberately narrowed after JPop pushback: Grafeo should be a relationship-aware index/cache, not a replacement for Markdown memory, semantic search, or book/chapter full-text retrieval.
 
 ## Environment notes
 
@@ -21,6 +22,7 @@
 - Node: 22 available.
 - Cargo/Rust: not installed.
 - Docker: not installed or inaccessible.
+- Possible local workstation lane: JPop's 16GB / 500GB M3 MacBook Air is a good lightweight graph-work box for NetworkX/igraph, Gephi/Cytoscape/Graphviz, and bounded Neo4j Desktop/Docker trials. Use it when local visualization or heavier extraction experiments make more sense than stressing the VPS.
 
 ## Open decisions
 
@@ -91,3 +93,5 @@ Immediate next phase:
 - Keep this lightweight and reversible.
 - Do not install Docker/Rust just to explore unless JPop explicitly asks.
 - Avoid turning this into infra before proving graph memory is useful.
+- For book Markdown/RAG corpora, keep full text in semantic/vector/keyword search; use graph storage only for metadata/relationships that help route which books, chapters, projects, reminders, or people to inspect.
+- Personal-management graphing is likely overkill until relationships matter more than attributes: roughly 50+ people/projects/notes with messy cross-links or hundreds-to-thousands of nodes where flat Markdown/spreadsheets stop answering useful path/relationship questions.
